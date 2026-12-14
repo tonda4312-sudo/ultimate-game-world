@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultimate Game World</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px 10px;color:white;text-align:center;
+ font-family:Arial,sans-serif;
+ background:
+  radial-gradient(circle at 15% 10%,#245f9c 0,transparent 35%),
+  radial-gradient(circle at 85% 85%,#54258c 0,transparent 38%),
+  linear-gradient(135deg,#080d2c,#17285c 55%,#071d38);
+ min-height:100vh;
+}
+h1{font-size:clamp(28px,7vw,42px);text-shadow:0 0 15px cyan}
+button{
+ padding:12px 17px;margin:6px;border:2px solid #ffffff88;
+ border-radius:14px;background:linear-gradient(145deg,#16a4ff,#4932d8 65%,#812fe0);
+ color:white;font-size:16px;font-weight:bold;cursor:pointer;
+ box-shadow:0 5px 0 #111b58,0 8px 18px #0007;
+ text-shadow:0 1px 3px #111;transition:transform .12s,filter .12s;
+}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #111b58,0 4px 10px #0007}
+button:hover{filter:brightness(1.2)}
+.screen{display:none}
+#home{display:block}
+.card{
+ max-width:350px;margin:20px auto;padding:20px;
+ background:linear-gradient(145deg,#ffffff24,#ffffff09);
+ border:1px solid #ffffff66;border-radius:20px;
+ box-shadow:0 12px 30px #0005,inset 0 1px #ffffff30;
+ backdrop-filter:blur(8px)
+}
+canvas{
+ display:block;width:min(95vw,420px);height:auto;
+ margin:15px auto;border:4px solid #d9f6ff;border-radius:18px;
+ touch-action:none;
+ box-shadow:0 0 0 4px #182b68,0 14px 35px #0009,0 0 24px #54dfff66
+}
+.info{font-size:17px;color:#ffe45c;font-weight:bold;line-height:1.7}
+.controls button{width:60px;height:50px}
+#result{font-size:25px;font-weight:bold;color:#ffe45c;margin:15px}
+#winButtons{margin:15px}
+.xpText{color:#39eaff}
+
+#bossHud{
+ display:none;max-width:420px;margin:10px auto 14px;
+ padding:10px 14px;background:#160b20;
+ border:2px solid #ff3d57;border-radius:12px;
+ box-shadow:0 0 18px #ff174477
+}
+#bossName{
+ font-weight:bold;color:#ff6578;
+ letter-spacing:1px;margin-bottom:7px
+}
+#bossBar{
+ height:16px;background:#3b1722;
+ border-radius:20px;overflow:hidden;
+ border:1px solid #ff9aa7
+}
+#bossBarFill{
+ height:100%;width:100%;
+ background:linear-gradient(90deg,#ff263f,#ff9d28);
+ transition:width .12s
+}
+</style>
+</head>
+<body>
+
+<h1>🎮 ULTIMATE GAME WORLD</h1>
+<p>Vítej ve světě miniher!</p>
+
+<div id="home" class="screen" style="display:block">
+ <h2>Jsi připraven na výzvu?</h2>
+ <button onclick="showMenu()">🚀 VYBRAT HRU</button>
+</div>
+
+<div id="menu" class="screen">
+ <h2>🏆 VYBER SI HRU</h2>
+
+ <div class="card">
+  <h2>⭐ BRAWL STARS</h2>
+  <p>Tvůj level: <strong id="level">1</strong></p>
+  <p class="xpText">💎 Tvoje XP: <strong id="menuXP">0</strong></p>
+  <p>Porážej stále silnější nepřátele!</p>
+  <button onclick="startBrawl()">HRÁT BRAWL STARS</button>
+ </div>
+
+ <div class="card">
+  <h2>⚔️ CLASH ROYALE</h2>
+  <p>Poraz protivníka a znič jeho věž!</p>
+  <button onclick="startClash()">HRÁT CLASH ROYALE</button>
+ </div>
+</div>
+
+<div id="brawl" class="screen">
+ <button onclick="backToMenu()">⬅ MENU</button>
+ <h2>⭐ BRAWL STARS</h2>
+ <div class="info" id="brawlInfo"></div>
+
+ <div id="bossHud">
+  <div id="bossName">☠ DOOMSDAY DRAK — FINÁLNÍ BOSS</div>
+  <div id="bossBar">
+   <div id="bossBarFill"></div>
+  </div>
+  <div id="bossHpText">ŽIVOTY BOSSE: 100%</div>
+ </div>
+
+ <canvas id="bc" width="420" height="420"></canvas>
+
+ <div class="controls">
+  <button onpointerdown="hold('up')" onpointerup="release('up')" onpointerleave="release('up')" onpointercancel="release('up')">⬆</button><br>
+  <button onpointerdown="hold('left')" onpointerup="release('left')" onpointerleave="release('left')" onpointercancel="release('left')">⬅</button>
+  <button onpointerdown="startShooting(event)" onpointerup="stopShooting()" onpointerleave="stopShooting()" onpointercancel="stopShooting()">🔫 DRŽ</button>
+  <button onpointerdown="hold('right')" onpointerup="release('right')" onpointerleave="release('right')" onpointercancel="release('right')">➡</button><br>
+  <button onpointerdown="hold('down')" onpointerup="release('down')" onpointerleave="release('down')" onpointercancel="release('down')">⬇</button>
+ </div>
+
+ <p>WASD nebo šipky = pohyb, mezerník = střelba.</p>
+ <p class="xpText">💎 Za každého nepřítele získáš 10 XP.</p>
+</div>
+
+<div id="clash" class="screen">
+ <button onclick="backToMenu()">⬅ MENU</button>
+ <h2>⚔️ CLASH ROYALE</h2>
+ <div class="info" id="elixirInfo"></div>
+ <canvas id="arena" width="420" height="420"></canvas>
+ <button onclick="chooseCard('knight')">🛡️ RYTÍŘ (3)</button>
+ <button onclick="chooseCard('archer')">🏹 LUČIŠTNÍK (2)</button>
+ <button onclick="chooseCard('giant')">👑 OBR (5)</button>
+ <p id="cardInfo">Vyber kartu a klikni na svou polovinu.</p>
+ <p>Poškození za jeden zásah: 👑 Obr 50 | ⚔️ Rytíř 30 | 🏹 Lučištník 20</p>
+</div>
+
+<div id="upgradeScreen" style="display:none;position:fixed;inset:0;background:#080821ee;z-index:100;align-items:center;justify-content:center;flex-direction:column;padding:15px">
+ <h1 style="color:#ffe45c">⬆ VYLEPŠENÍ!</h1>
+ <h2>Vyber si jednu ze tří kartiček</h2>
+ <div id="upgradeCards" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:700px"></div>
+</div>
+
+<div id="result"></div>
+
+<div id="winButtons" style="display:none">
+ <button id="nextButton" onclick="nextLevel()">➡ DALŠÍ LEVEL</button>
+ <button onclick="backToMenu()">🏠 ODEJÍT DO MENU</button>
+</div>
+
+<script>
+// ===== MENU A SPOLEČNÉ FUNKCE =====
+
+let brawlLevel=1;
+let xp=0;
+let currentGame="";
+let loop=null;
+let brawlRunning=false;
+let clashRunning=false;
+let keys={};
+let shootHeld=false;
+let gamePaused=false;
+let xpProgress=0;
+let xpLevel=1;
+let xpNeeded=30;
+let upgrades={
+ damage:1,
+ fireRate:250,
+ doubleShot:false,
+ speed:3.5
+};
+
+
+const upgradeOptions=[
+ {
+  name:"🔥 SILNĚJŠÍ STŘELY",
+  description:"Každá střela způsobí větší poškození.",
+  icon:"🔥",
+  apply:()=>upgrades.damage++
+ },
+ {
+  name:"⚡ RYCHLEJŠÍ STŘELBA",
+  description:"Zkrátí prodlevu mezi výstřely.",
+  icon:"⚡",
+  apply:()=>upgrades.fireRate=Math.max(80,upgrades.fireRate-45)
+ },
+ {
+  name:"💥 TROJITÁ STŘELBA",
+  description:"Vystřelíš tři střely v malém rozptylu.",
+  icon:"💥",
+  apply:()=>upgrades.doubleShot=true
+ },
+ {
+  name:"👟 RYCHLEJŠÍ POHYB",
+  description:"Pohybuješ se rychleji po aréně.",
+  icon:"👟",
+  apply:()=>upgrades.speed+=0.5
+ },
+ {
+  name:"❤️ VÍCE ŽIVOTA",
+  description:"Získáš 30 životů navíc.",
+  icon:"❤️",
+  apply:()=>player.hp+=30
+ }
+];
+
+function showScreen(id){
+ document.querySelectorAll(".screen").forEach(s=>{
+  s.style.display="none";
+ });
+ document.getElementById(id).style.display="block";
+}
+
+function hideResult(){
+ document.getElementById("result").textContent="";
+ document.getElementById("winButtons").style.display="none";
+}
+
+function showMenu(){
+ stopGame();
+ showScreen("menu");
+ hideResult();
+ document.getElementById("level").textContent=brawlLevel;
+ document.getElementById("menuXP").textContent=xp;
+}
+
+function stopGame(){
+ clearInterval(loop);
+ loop=null;
+ brawlRunning=false;
+ clashRunning=false;
+ keys={};
+ shootHeld=false;
+ gamePaused=false;
+ document.getElementById("upgradeScreen").style.display="none";
+}
+
+function backToMenu(){
+ stopGame();
+ showMenu();
+}
+
+function finishGame(message,canContinue=false){
+ clearInterval(loop);
+ loop=null;
+ brawlRunning=false;
+ clashRunning=false;
+ keys={};
+
+ document.getElementById("result").textContent=message;
+ document.getElementById("winButtons").style.display="block";
+
+ document.getElementById("nextButton").style.display=
+  currentGame==="brawl" && canContinue ? "inline-block":"none";
+}
+
+function nextLevel(){
+ if(currentGame!=="brawl")return;
+ brawlLevel++;
+ document.getElementById("level").textContent=brawlLevel;
+ startBrawl();
+}
+
+// ===== BRAWL STARS =====
+
+const bc=document.getElementById("bc");
+const bx=bc.getContext("2d");
+
+let player,enemies,bullets,xpDrops,score;
+let lastShot=0;
+let floatingTexts=[];
+
+function startBrawl(){
+ stopGame();
+ hideResult();
+ currentGame="brawl";
+ showScreen("brawl");
+ brawlRunning=true;
+ keys={};
+ shootHeld=false;
+ gamePaused=false;
+ document.getElementById("upgradeScreen").style.display="none";
+ score=0;
+
+ xpDrops=[];
+ bullets=[];
+ floatingTexts=[];
+
+ let needed=4+brawlLevel*2;
+
+ player={
+  x:210,
+  y:210,
+  hp:120+Math.min(brawlLevel*5,100),
+  speed:3.5
+ };
+
+ enemies=[];
+
+ // Druhy nepřátel
+ const enemyTypes=[
+  {
+   id:"robot",name:"Robot",icon:"🤖",
+   color:"#ed3535",radius:15,
+   hp:1,speed:1,damage:.12,unlock:1
+  },
+  {
+   id:"runner",name:"Běžec",icon:"🐺",
+   color:"#a83cff",radius:12,
+   hp:.8,speed:1.75,damage:.16,unlock:2
+  },
+  {
+   id:"tank",name:"Tank",icon:"🛡️",
+   color:"#e28a25",radius:21,
+   hp:3.2,speed:.55,damage:.34,unlock:3
+  },
+  {
+   id:"elite",name:"Elitní robot",icon:"👾",
+   color:"#19b8c9",radius:17,
+   hp:2.1,speed:1.2,damage:.25,unlock:5
+  }
+ ];
+
+ const availableTypes=enemyTypes.filter(
+  type=>brawlLevel>=type.unlock
+ );
+
+ const levelPower=1+Math.floor((brawlLevel-1)/2);
+ const baseSpeed=Math.min(.65+brawlLevel*.045,1.8);
+ const isFinalLevel=brawlLevel===20;
+ const normalEnemyCount=isFinalLevel?needed-1:needed;
+
+ document.getElementById("bossHud").style.display=
+  isFinalLevel?"block":"none";
+
+ for(let i=0;i<normalEnemyCount;i++){
+  let x,y;
+
+  do{
+   x=25+Math.random()*370;
+   y=25+Math.random()*370;
+  }while(Math.hypot(x-210,y-210)<100);
+
+  let type=availableTypes[
+   Math.floor(Math.random()*availableTypes.length)
+  ];
+
+  if(brawlLevel>=3 && Math.random()<.25){
+   type=enemyTypes.find(t=>t.id==="tank");
+  }
+
+  if(brawlLevel>=5 && Math.random()<.25){
+   type=enemyTypes.find(t=>t.id==="elite");
+  }
+
+  let enemyHp=Math.max(
+   1,
+   Math.ceil(type.hp*levelPower*(1+(brawlLevel-1)*.12))
+  );
+
+  enemies.push({
+   ...type,
+   x,y,
+   hp:enemyHp,
+   maxHp:enemyHp,
+   speed:Math.min(baseSpeed*type.speed,2.7),
+   contactDamage:type.damage*(1+brawlLevel*.10)
+  });
+ }
+
+ // FINÁLNÍ BOSS NA LEVELU 20
+ if(isFinalLevel){
+  const bossHp=1200;
+
+  enemies.push({
+   id:"doomsday-drak",
+   name:"Doomsday Drak",
+   icon:"🐉",
+   color:"#8d172c",
+   radius:34,
+   x:210,
+   y:65,
+   hp:bossHp,
+   maxHp:bossHp,
+   speed:0.72,
+   contactDamage:0.28,
+   isBoss:true
+  });
+
+  document.getElementById("bossBarFill").style.width="100%";
+  document.getElementById("bossHpText").textContent=
+   "ŽIVOTY BOSSE: 1200 / 1200";
+ }
+
+ loop=setInterval(updateBrawl,1000/60);
+}
+
+function hold(k){keys[k]=true}
+function release(k){keys[k]=false}
+
+function startShooting(event){
+ if(event)event.preventDefault();
+ shootHeld=true;
+ shoot();
+}
+
+function stopShooting(){
+ shootHeld=false;
+}
+
+function shoot(){
+ if(!brawlRunning||gamePaused||enemies.length===0)return;
+ if(Date.now()-lastShot<upgrades.fireRate)return;
+
+ lastShot=Date.now();
+
+ let target=enemies.reduce((best,e)=>{
+  return Math.hypot(e.x-player.x,e.y-player.y)<
+         Math.hypot(best.x-player.x,best.y-player.y)?e:best;
+ });
+
+ let a=Math.atan2(target.y-player.y,target.x-player.x);
+
+ function addBullet(angle){
+  bullets.push({
+   x:player.x,
+   y:player.y,
+   dx:Math.cos(angle)*8,
+   dy:Math.sin(angle)*8,
+   life:60,
+   damage:upgrades.damage
+  });
+ }
+
+ if(upgrades.doubleShot){
+  addBullet(a-0.12);
+  addBullet(a);
+  addBullet(a+0.12);
+ }else{
+  addBullet(a);
+ }
+}
+
+document.addEventListener("keydown",e=>{
+ if(!brawlRunning)return;
+
+ let k=e.key.toLowerCase();
+
+ if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)){
+  e.preventDefault();
+ }
+
+ if(k==="w"||k==="arrowup")keys.up=true;
+ if(k==="s"||k==="arrowdown")keys.down=true;
+ if(k==="a"||k==="arrowleft")keys.left=true;
+ if(k==="d"||k==="arrowright")keys.right=true;
+ if(k===" "){
+  shootHeld=true;
+  shoot();
+ }
+});
+
+document.addEventListener("keyup",e=>{
+ let k=e.key.toLowerCase();
+
+ if(k==="w"||k==="arrowup")keys.up=false;
+ if(k==="s"||k==="arrowdown")keys.down=false;
+ if(k==="a"||k==="arrowleft")keys.left=false;
+ if(k==="d"||k==="arrowright")keys.right=false;
+ if(k===" ")shootHeld=false;
+});
+
+window.addEventListener("blur",()=>{
+ keys={};
+ shootHeld=false;
+});
+
+function playerRadius(){
+ return 18;
+}
+
+function updateBrawl(){
+ if(!brawlRunning||gamePaused)return;
+ if(shootHeld)shoot();
+
+ // Barevná aréna s trávou, okrajem a dekoracemi
+ const grass=bx.createLinearGradient(0,0,420,420);
+ grass.addColorStop(0,"#62c94c");
+ grass.addColorStop(.48,"#27994a");
+ grass.addColorStop(1,"#126b3e");
+ bx.fillStyle=grass;
+ bx.fillRect(0,0,420,420);
+ bx.fillStyle="#ffffff12";
+ for(let i=0;i<34;i++){
+  const px=(i*83+27)%420, py=(i*137+41)%420;
+  bx.beginPath();bx.arc(px,py,3+(i%3),0,Math.PI*2);bx.fill();
+ }
+ bx.strokeStyle="#d8ffad";bx.lineWidth=7;bx.strokeRect(4,4,412,412);
+ bx.strokeStyle="#ffffff18";bx.lineWidth=1;
+
+ // Mřížka arény
+ bx.strokeStyle="#ffffff18";
+
+ for(let i=0;i<=420;i+=35){
+  bx.beginPath();
+  bx.moveTo(i,0);
+  bx.lineTo(i,420);
+  bx.stroke();
+
+  bx.beginPath();
+  bx.moveTo(0,i);
+  bx.lineTo(420,i);
+  bx.stroke();
+ }
+
+ // Pohyb hráče
+ let dx=(keys.right?1:0)-(keys.left?1:0);
+ let dy=(keys.down?1:0)-(keys.up?1:0);
+ let len=Math.hypot(dx,dy);
+
+ if(len){
+  player.x+=dx/len*upgrades.speed;
+  player.y+=dy/len*upgrades.speed;
+ }
+
+ player.x=Math.max(18,Math.min(402,player.x));
+ player.y=Math.max(18,Math.min(402,player.y));
+
+ // Pohyb a vykreslení nepřátel
+ enemies.forEach(e=>{
+  let a=Math.atan2(player.y-e.y,player.x-e.x);
+  let d=Math.hypot(player.x-e.x,player.y-e.y);
+
+  if(d>e.radius+playerRadius()){
+   e.x+=Math.cos(a)*e.speed;
+   e.y+=Math.sin(a)*e.speed;
+  }else{
+   player.hp-=e.contactDamage;
+  }
+
+  // Vzhled finálního bosse
+  if(e.isBoss){
+   bx.save();
+   bx.shadowBlur=24;
+   bx.shadowColor="#ff1744";
+   bx.fillStyle=e.color;
+   bx.beginPath();
+   bx.arc(e.x,e.y,e.radius,0,Math.PI*2);
+   bx.fill();
+   bx.restore();
+
+   bx.strokeStyle="#ffbd45";
+   bx.lineWidth=4;
+   bx.beginPath();
+   bx.arc(e.x,e.y,e.radius,0,Math.PI*2);
+   bx.stroke();
+
+   bx.fillStyle="white";
+   bx.font="30px Arial";
+   bx.textAlign="center";
+   bx.fillText("🐉",e.x,e.y+10);
+
+   bx.font="bold 12px Arial";
+   bx.fillStyle="#ffe45c";
+   bx.fillText("DOOMSDAY DRAK",e.x,e.y-e.radius-13);
+   bx.textAlign="left";
+  }else{
+   bx.fillStyle=e.color;
+   bx.beginPath();
+   bx.arc(e.x,e.y,e.radius,0,Math.PI*2);
+   bx.fill();
+
+   bx.strokeStyle="#ffffffaa";
+   bx.lineWidth=2;
+   bx.stroke();
+
+   bx.fillStyle="white";
+   bx.font=(e.radius>=19?"20px":"16px")+" Arial";
+   bx.textAlign="center";
+   bx.fillText(e.icon,e.x,e.y+6);
+   bx.textAlign="left";
+  }
+
+  // Ukazatel života nepřítele
+  bx.fillStyle="#222";
+  bx.fillRect(
+   e.x-e.radius,
+   e.y-e.radius-7,
+   e.radius*2,
+   4
+  );
+
+  bx.fillStyle=e.isBoss?"#ffb52e":"#55ff70";
+  bx.fillRect(
+   e.x-e.radius,
+   e.y-e.radius-7,
+   e.radius*2*Math.max(0,e.hp/e.maxHp),
+   4
+  );
+ });
+
+ // Střely a porážení nepřátel
+ bullets.forEach(b=>{
+  b.x+=b.dx;
+  b.y+=b.dy;
+  b.life--;
+
+  bx.fillStyle="#ffe600";
+  bx.beginPath();
+  bx.arc(b.x,b.y,5,0,Math.PI*2);
+  bx.fill();
+
+  if(b.hit)return;
+
+  for(let i=0;i<enemies.length;i++){
+   let e=enemies[i];
+
+   if(Math.hypot(b.x-e.x,b.y-e.y)<e.radius+6){
+    e.hp-=b.damage || upgrades.damage;
+    b.hit=true;
+
+    if(e.hp<=0){
+     xp+=10;
+     xpProgress+=10;
+
+     floatingTexts.push({
+      x:e.x,
+      y:e.y,
+      text:"+10 XP",
+      life:45
+     });
+
+     enemies.splice(i,1);
+     score++;
+
+     if(xpLevel<20 && xpProgress>=xpNeeded){
+      xpProgress-=xpNeeded;
+      xpLevel++;
+      if(xpLevel<20) xpNeeded+=30; // Každá další XP úroveň potřebuje o 30 XP více.
+      showUpgradeCards();
+     }
+    }
+
+    break;
+   }
+  }
+ });
+
+ bullets=bullets.filter(b=>
+  b.life>0&&!b.hit&&b.x>0&&b.x<420&&b.y>0&&b.y<420
+ );
+
+ // Plovoucí text XP
+ for(let i=floatingTexts.length-1;i>=0;i--){
+  let f=floatingTexts[i];
+  f.y-=.7;
+  f.life--;
+
+  bx.globalAlpha=Math.max(0,f.life/45);
+  bx.fillStyle="#69f4ff";
+  bx.font="bold 16px Arial";
+  bx.fillText(f.text,f.x-20,f.y);
+
+  if(f.life<=0)floatingTexts.splice(i,1);
+ }
+
+ bx.globalAlpha=1;
+
+ // Hráč
+ bx.save();
+ bx.shadowBlur=18;bx.shadowColor="#8beaff";
+ const playerGradient=bx.createRadialGradient(player.x-6,player.y-7,2,player.x,player.y,20);
+ playerGradient.addColorStop(0,"#d8fbff");
+ playerGradient.addColorStop(.35,"#35c7ff");
+ playerGradient.addColorStop(1,"#0750d5");
+ bx.fillStyle=playerGradient;
+ bx.beginPath();bx.arc(player.x,player.y,18,0,Math.PI*2);bx.fill();
+ bx.shadowBlur=0;bx.strokeStyle="#ffffff";bx.lineWidth=2;bx.stroke();
+ bx.fillStyle="#102d68";bx.font="bold 10px Arial";bx.textAlign="center";
+ bx.fillText("TY",player.x,player.y+4);bx.textAlign="left";bx.restore();
+
+ let needed=4+brawlLevel*2;
+
+ document.getElementById("brawlInfo").textContent=
+  "LEVEL "+brawlLevel+
+  " | ⭐ "+score+"/"+needed+
+  " | ❤️ "+Math.max(0,Math.ceil(player.hp))+
+  " | 💎 XP: "+xp+" | XP ÚROVEŇ: "+xpLevel+(xpLevel<20 ? " ("+xpProgress+"/"+xpNeeded+")" : " (MAX 20)");
+
+ // Aktualizace velkého ukazatele zdraví bosse
+ const boss=enemies.find(e=>e.isBoss);
+
+ if(boss){
+  const percent=Math.max(0,boss.hp/boss.maxHp*100);
+
+  document.getElementById("bossHud").style.display="block";
+  document.getElementById("bossBarFill").style.width=percent+"%";
+
+  document.getElementById("bossHpText").textContent=
+   "ŽIVOTY BOSSE: "+
+   Math.max(0,Math.ceil(boss.hp))+
+   " / "+boss.maxHp;
+ }else if(brawlLevel!==20){
+  document.getElementById("bossHud").style.display="none";
+ }
+
+ if(player.hp<=0){
+  finishGame("💀 PROHRÁL JSI LEVEL "+brawlLevel+". Zkus to znovu!");
+ }else if(score>=needed){
+  if(brawlLevel===20){
+   document.getElementById("bossHud").style.display="none";
+   finishGame(
+    "🏆 PORAZIL JSI DOOMSDAY DRAKA! DOKONČIL JSI CELOU HRU!",
+    false
+   );
+  }else{
+   finishGame("🏆 VYHRÁL JSI LEVEL "+brawlLevel+"!",true);
+  }
+ }
+}
+
+function showUpgradeCards(){
+ if(!brawlRunning)return;
+
+ gamePaused=true;
+ shootHeld=false;
+
+ const screen=document.getElementById("upgradeScreen");
+ const cardsBox=document.getElementById("upgradeCards");
+
+ screen.style.display="flex";
+ cardsBox.innerHTML="";
+
+ const choices=[...upgradeOptions]
+  .sort(()=>Math.random()-0.5)
+  .slice(0,3);
+
+ choices.forEach(card=>{
+  const button=document.createElement("button");
+
+  button.style.cssText=
+   "width:190px;min-height:190px;padding:16px;background:linear-gradient(145deg,#174d91,#7229b9);border:3px solid #ffe45c;border-radius:18px;white-space:normal";
+
+  button.innerHTML=
+   `<div style="font-size:38px">${card.icon}</div>
+    <h3>${card.name}</h3>
+    <p>${card.description}</p>
+    <b>VYBRAT</b>`;
+
+  button.onclick=()=>{
+   card.apply();
+   screen.style.display="none";
+   gamePaused=false;
+
+   document.getElementById("brawlInfo").textContent=
+    "LEVEL "+brawlLevel+
+    " | 💎 XP: "+xp+
+    " | XP ÚROVEŇ: "+xpLevel+(xpLevel<20 ? " ("+xpProgress+"/"+xpNeeded+")" : " (MAX 20)");
+  };
+
+  cardsBox.appendChild(button);
+ });
+}
+
+// ===== CLASH ROYALE =====
+
+const arena=document.getElementById("arena");
+const cx=arena.getContext("2d");
+
+let troops=[],elixir=5;
+let playerTower,enemyTower,selectedCard="";
+let aiWait=0;
+
+const bridges=[110,310];
+
+const cards={
+ knight:{
+  cost:3,hp:100,damage:30,
+  speed:.7,range:25,color:"#2466dc",name:"⚔️"
+ },
+ archer:{
+  cost:2,hp:55,damage:20,
+  speed:.6,range:90,color:"#b347d9",name:"🏹"
+ },
+ giant:{
+  cost:5,hp:250,damage:50,
+  speed:.35,range:28,color:"#db963c",name:"👑"
+ }
+};
+
+function startClash(){
+ stopGame();
+ hideResult();
+ currentGame="clash";
+ showScreen("clash");
+ clashRunning=true;
+ troops=[];
+ elixir=5;
+ playerTower=1000;
+ enemyTower=550;
+ aiWait=100;
+ selectedCard="";
+
+ loop=setInterval(updateClash,50);
+ drawClash();
+}
+
+function chooseCard(type){
+ if(!clashRunning)return;
+
+ selectedCard=type;
+
+ document.getElementById("cardInfo").textContent=
+  "Vybráno: "+type+". Klikni na svou polovinu.";
+}
+
+arena.addEventListener("click",e=>{
+ if(!clashRunning||!selectedCard)return;
+
+ const r=arena.getBoundingClientRect();
+ const x=(e.clientX-r.left)*420/r.width;
+ const y=(e.clientY-r.top)*420/r.height;
+
+ if(y<240)return;
+
+ let c=cards[selectedCard];
+
+ if(elixir<c.cost){
+  document.getElementById("cardInfo").textContent=
+   "Nemáš dost elixíru!";
+  return;
+ }
+
+ elixir-=c.cost;
+
+ let lane=Math.abs(x-bridges[0])<Math.abs(x-bridges[1])?0:1;
+
+ troops.push({
+  ...c,
+  hp:c.hp,
+  maxHP:c.hp,
+  x,y,
+  side:"player",
+  lane,
+  cooldown:0
+ });
+
+ selectedCard="";
+});
+
+function enemyAI(){
+ if(aiWait>0){
+  aiWait--;
+  return;
+ }
+
+ let type=Math.random()<.75?"knight":"archer";
+ let c=cards[type];
+ let lane=Math.random()<.5?0:1;
+
+ troops.push({
+  ...c,
+  hp:c.hp*.42,
+  maxHP:c.hp*.42,
+  damage:c.damage*.42,
+  speed:c.speed*.55,
+  x:bridges[lane],
+  y:65,
+  side:"enemy",
+  lane,
+  cooldown:0
+ });
+
+ aiWait=240+Math.random()*120;
+}
+
+function moveTroop(t){
+ let bridgeX=bridges[t.lane];
+
+ if(t.side==="player"){
+  if(t.y>235){
+   if(Math.abs(t.x-bridgeX)>2){
+    t.x+=Math.sign(bridgeX-t.x)*
+     Math.min(t.speed,Math.abs(bridgeX-t.x));
+   }else{
+    t.x=bridgeX;
+    t.y-=t.speed;
+   }
+  }else if(t.y>=185){
+   t.x=bridgeX;
+   t.y-=t.speed;
+  }else{
+   t.y-=t.speed;
+  }
+ }else{
+  if(t.y<185){
+   if(Math.abs(t.x-bridgeX)>2){
+    t.x+=Math.sign(bridgeX-t.x)*
+     Math.min(t.speed,Math.abs(bridgeX-t.x));
+   }else{
+    t.x=bridgeX;
+    t.y+=t.speed;
+   }
+  }else if(t.y<=235){
+   t.x=bridgeX;
+   t.y+=t.speed;
+  }else{
+   t.y+=t.speed;
+  }
+ }
+}
+
+function updateClash(){
+ if(!clashRunning)return;
+
+ elixir=Math.min(10,elixir+.045);
+ enemyAI();
+
+ troops.forEach(t=>{
+  if(t.cooldown>0)t.cooldown--;
+
+  let target=null,best=Infinity;
+
+  troops.forEach(other=>{
+   if(other.side===t.side||other.hp<=0)return;
+
+   let d=Math.hypot(other.x-t.x,other.y-t.y);
+
+   if(d<best){
+    best=d;
+    target=other;
+   }
+  });
+
+  if(target&&best<t.range+15){
+   if(t.cooldown<=0){
+    target.hp-=t.damage;
+    t.cooldown=25;
+   }
+  }else{
+   moveTroop(t);
+  }
+
+  if(t.side==="player"&&t.y<65){
+   enemyTower-=t.damage;
+   t.hp=0;
+  }
+
+  if(t.side==="enemy"&&t.y>355){
+   playerTower-=t.damage;
+   t.hp=0;
+  }
+ });
+
+ troops=troops.filter(t=>t.hp>0);
+
+ if(enemyTower<=0){
+  finishGame("🏆 VYHRÁL JSI CLASH ROYALE!");
+  return;
+ }
+
+ if(playerTower<=0){
+  finishGame("Protivník vyhrál. Zkus to znovu.");
+  return;
+ }
+
+ document.getElementById("elixirInfo").textContent=
+  "💧 Elixír: "+elixir.toFixed(1)+"/10 | 🏰 Tvoje věž: "+Math.max(0,Math.ceil(playerTower))+
+  " | 🏰 Protivník: "+Math.max(0,Math.ceil(enemyTower));
+
+ drawClash();
+}
+
+function drawClash(){
+ const field=cx.createLinearGradient(0,0,420,420);
+ field.addColorStop(0,"#a3dc69");
+ field.addColorStop(.55,"#68bd55");
+ field.addColorStop(1,"#328c4d");
+ cx.fillStyle=field;cx.fillRect(0,0,420,420);
+
+ cx.fillStyle="#ffffff18";
+ for(let i=0;i<28;i++){
+  const x=(i*71+18)%420,y=(i*113+25)%420;
+  cx.beginPath();cx.arc(x,y,2+(i%3),0,Math.PI*2);cx.fill();
+ }
+
+ const river=cx.createLinearGradient(0,185,0,235);
+ river.addColorStop(0,"#4dd7ff");river.addColorStop(.5,"#168acb");river.addColorStop(1,"#075b9c");
+ cx.fillStyle=river;cx.fillRect(0,185,420,50);
+ cx.fillStyle="#c7f7ff66";
+ for(let i=0;i<9;i++)cx.fillRect(i*52+8,198+(i%2)*13,25,3);
+
+ bridges.forEach(x=>{
+  cx.fillStyle="#57331f";cx.fillRect(x-35,178,70,64);
+  const wood=cx.createLinearGradient(x-30,0,x+30,0);
+  wood.addColorStop(0,"#b8783b");wood.addColorStop(.5,"#f0bd70");wood.addColorStop(1,"#9a552b");
+  cx.fillStyle=wood;cx.fillRect(x-30,181,60,58);
+  cx.strokeStyle="#63391f";cx.lineWidth=3;
+  for(let y=188;y<239;y+=12){cx.beginPath();cx.moveTo(x-29,y);cx.lineTo(x+29,y);cx.stroke()}
+ });
+
+ function drawTower(x,y,color,label,hp,maxHp){
+  cx.save();cx.shadowBlur=15;cx.shadowColor=color;
+  const g=cx.createLinearGradient(x,y,x+90,y+75);
+  g.addColorStop(0,"#ffffff");g.addColorStop(.18,color);g.addColorStop(1,"#17233e");
+  cx.fillStyle=g;cx.beginPath();cx.roundRect(x,y,90,75,12);cx.fill();
+  cx.shadowBlur=0;cx.strokeStyle="#ffffff";cx.lineWidth=3;cx.stroke();
+  cx.fillStyle="#ffffff";cx.font="bold 13px Arial";cx.textAlign="center";
+  cx.fillText(label,x+45,y+25);cx.font="25px Arial";cx.fillText("🏰",x+45,y+55);
+  cx.fillStyle="#263044";cx.fillRect(x,y-12,90,7);
+  cx.fillStyle=hp<maxHp*.3?"#ff3d4f":"#47f27a";
+  cx.fillRect(x,y-12,90*Math.max(0,hp/maxHp),7);
+  cx.restore();
+ }
+ drawTower(165,15,"#ef5350","PROTIVNÍK",enemyTower,550);
+ drawTower(165,330,"#278cff","TVÁ VĚŽ",playerTower,1000);
+
+ troops.forEach(t=>{
+  cx.save();cx.shadowBlur=10;
+  cx.shadowColor=t.side==="player"?"#4ebaff":"#ff7777";
+  const unit=cx.createRadialGradient(t.x-5,t.y-7,2,t.x,t.y,17);
+  unit.addColorStop(0,"#ffffff");unit.addColorStop(.25,t.color);unit.addColorStop(1,"#18213b");
+  cx.fillStyle=unit;cx.beginPath();cx.arc(t.x,t.y,16,0,Math.PI*2);cx.fill();
+  cx.shadowBlur=0;cx.strokeStyle="#ffffff";cx.lineWidth=2;cx.stroke();
+  cx.fillStyle="#ffffff";cx.font="bold 16px Arial";cx.textAlign="center";
+  cx.fillText(t.name,t.x,t.y+6);
+  cx.fillStyle="#263044";cx.fillRect(t.x-17,t.y-25,34,5);
+  cx.fillStyle="#50ff79";cx.fillRect(t.x-17,t.y-25,34*Math.max(0,t.hp/t.maxHP),5);
+  cx.restore();
+ });
+
+ cx.strokeStyle="#efffff";cx.lineWidth=5;cx.strokeRect(3,3,414,414);
+}
+</script>
+</body>
+</html>
